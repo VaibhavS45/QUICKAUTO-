@@ -34,6 +34,7 @@ import ScheduledTasks from '../schedule/ScheduledTasks.js'
 import { MANAGE_FILTERS, automationMeta, type ManageFilter } from '../schedule/scheduled.js'
 import { ConfirmDialog } from './ConfirmDialog.js'
 import { CANVAS_DEMO_TEMPLATES, type CanvasDemoTemplate } from '../canvas/canvas-templates.js'
+import { CanvasTemplatesMenu } from '../canvas/canvas-templates-menu.js'
 import { CanvasNodeIcon, CanvasStepEditor, CanvasStepPicker, type CanvasPick, type CanvasPickTarget } from '../canvas/canvas-picker.js'
 import { readCanvasMemory, writeCanvasMemory, readCanvasSteps, writeCanvasSteps, type CanvasMemory } from '../canvas/canvas-memory.js'
 import { UpdatesGlyph } from '../../../components/ui/primitives.js'
@@ -419,7 +420,6 @@ export default function AutomationsView(props: FeatureProps): React.JSX.Element 
   const [isEditingTitle, setIsEditingTitle] = useState(false)
   const [titleDraft, setTitleDraft] = useState('')
   const titleInputRef = useRef<HTMLInputElement>(null)
-  const [showTemplatesMenu, setShowTemplatesMenu] = useState(false)
   /** The Canvas tab opens on a chooser; this flips once a graph is opened. */
   const [canvasStarted, setCanvasStarted] = useState(false)
   const [canvasMemory, setCanvasMemory] = useState<CanvasMemory>(() => readCanvasMemory(canvasStorage()))
@@ -635,7 +635,6 @@ export default function AutomationsView(props: FeatureProps): React.JSX.Element 
     setOpenStepMenuId('')
     setAddAt(null)
     setAddDir(null)
-    setShowTemplatesMenu(false)
     if (props.focusId) {
       freshCanvasRef.current = true
       props.shell.navigate('automations', { automationTab: 'canvas' })
@@ -1521,7 +1520,6 @@ export default function AutomationsView(props: FeatureProps): React.JSX.Element 
               if (!(e.target as HTMLElement).closest('.n8n-picker, .n8n-end, .n8n-empty, .n8n-dir, .n8n-toolbar-menu-anchor')) {
                 setAddAt(null)
                 setAddDir(null)
-                setShowTemplatesMenu(false)
               }
               beginPan(e)
             }}
@@ -1532,47 +1530,14 @@ export default function AutomationsView(props: FeatureProps): React.JSX.Element 
             aria-label={canvasRoutine ? `Canvas for ${routineTitle(canvasRoutine.prompt)}` : 'Canvas builder'}
           >
             <div className="n8n-toolbar" role="toolbar" aria-label="Canvas controls">
-              <div className="n8n-toolbar-menu-anchor">
-                <button
-                  type="button"
-                  className={`n8n-toolbar-action${showTemplatesMenu ? ' is-active' : ''}`}
-                  title="Load pre-configured demo workflows"
-                  onClick={() => setShowTemplatesMenu((v) => !v)}
-                  aria-expanded={showTemplatesMenu}
-                >
-                  ✨ Demo Workflows ▾
-                </button>
-                {showTemplatesMenu && (
-                  <div className="n8n-templates-dropdown" role="menu">
-                    <div className="n8n-templates-dropdown-head">
-                      <strong>Demo Workflows</strong>
-                      <small>Click to load into canvas</small>
-                    </div>
-                    {CANVAS_DEMO_TEMPLATES.map((tmpl) => (
-                      <button
-                        key={tmpl.id}
-                        type="button"
-                        role="menuitem"
-                        className="n8n-template-menu-item"
-                        onClick={() => loadDemoTemplate(tmpl)}
-                      >
-                        <span className="n8n-template-item-top">
-                          <strong>{tmpl.title}</strong>
-                          <span className="canvas-template-badge">{tmpl.badge}</span>
-                        </span>
-                        <small>{tmpl.tagline}</small>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <CanvasTemplatesMenu onLoad={loadDemoTemplate} />
               <button
                 type="button"
-                className="n8n-toolbar-action is-trigger"
+                className="n8n-toolbar-action"
                 title="Configure automation trigger and schedule"
                 onClick={openTriggerConfig}
               >
-                ⚡ Trigger &amp; Schedule
+                Trigger &amp; Schedule
               </button>
               <button
                 type="button"
@@ -1637,7 +1602,6 @@ export default function AutomationsView(props: FeatureProps): React.JSX.Element 
                       <CanvasNodeIcon step={step} />
                     </span>
                     <span className="n8n-titles">
-                      {step.kind === 'trigger' && <span className="n8n-tag">TRIGGER / WHEN</span>}
                       <strong>{step.title}</strong>
                       <small>{step.subtitle || 'Select the app and event'}</small>
                     </span>
